@@ -134,3 +134,137 @@ def test_intervention_with_coach_approval_stays_non_executing():
 def test_oidc_verify_rejects_missing_bearer():
     response = client().get("/api/v1/product/auth/oidc/verify")
     assert response.status_code == 401
+
+
+def _verified_product_principal(
+    role="coach", actor="auth0|coach-A", tenant="TENANT-A",
+    owner=None, academy_id=None, permissions=None,
+):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(
+        actor_id=actor,
+        role=role,
+        tenant_id=tenant,
+        resource_owner_id=owner,
+        verified=True,
+        source="oidc_jwt",
+        permissions=frozenset(permissions or {"product"}),
+        academy_id=academy_id,
+    )
+
+
+def test_verified_coach_progress_is_limited_to_primary_owned_athletes_and_ignores_headers(monkeypatch):
+    from productization import product_api
+
+    monkeypatch.setenv("KAIZO_IDENTITY_MODE", "oidc")
+    principal = _verified_product_principal()
+    monkeypatch.setattr(product_api, "resolve_principal", lambda *args: principal)
+    monkeypatch.setattr(product_api.persistence, "is_postgres_enabled", lambda: True)
+
+    observed = {}
+
+    def owned_lookup(**kwargs):
+        observed.update(kwargs)
+        if kwargs["athlete_id"] == "ATHLETE-OWNED":
+            return {"athlete_id": kwargs["athlete_id"]}
+        return None
+
+    monkeypatch.setattr(product_api.coach_roster, "get_owned_athlete", owned_lookup)
+
+    foreign = client().get(
+        "/api/v1/product/athletes/ATHLETE-FOREIGN/progress",
+        params={"resource_tenant_id": "TENANT-A"},
+        headers={
+            "Authorization": "Bearer verified-coach-token",
+            "X-KAIZO-Actor": "auth0|forged",
+            "X-KAIZO-Role": "administrator",
+            "X-KAIZO-Tenant": "TENANT-FORGED",
+            "X-KAIZO-Resource-Owner": "ATHLETE-FOREIGN",
+        },
+    )
+    assert foreign.status_code == 404
+    assert observed == {
+        "tenant_id": "TENANT-A",
+        "coach_actor_id": "auth0|coach-A",
+        "athlete_id": "ATHLETE-FOREIGN",
+    }
+
+    own = client().get(
+        "/api/v1/product/athletes/ATHLETE-OWNED/progress",
+        params={"resource_tenant_id": "TENANT-A"},
+        headers={"Authorization": "Bearer verified-coach-token"},
+    )
+    assert own.status_code == 200, own.text
+    assert own.json()["athlete_id"] == "ATHLETE-OWNED"
+
+
+def test_verified_athlete_progress_uses_token_owner_not_spoofed_headers(monkeypatch):
+    from productization import product_api
+
+    monkeypatch.setenv("KAIZO_IDENTITY_MODE", "oidc")
+    principal = _verified_product_principal(
+        role="athlete", actor="auth0|athlete-A", owner="ATHLETE-A"
+    )
+    monkeypatch.setattr(product_api, "resolve_principal", lambda *args: principal)
+
+    denied = client().get(
+        "/api/v1/product/athletes/ATHLETE-B/progress",
+        params={"resource_tenant_id": "TENANT-A"},
+        headers={
+            "Authorization": "Bearer verified-athlete-token",
+            "X-KAIZO-Role": "coach",
+            "X-KAIZO-Resource-Owner": "ATHLETE-B",
+        },
+    )
+    assert denied.status_code == 403
+
+    own = client().get(
+        "/api/v1/product/athletes/ATHLETE-A/progress",
+        params={"resource_tenant_id": "TENANT-A"},
+        headers={"Authorization": "Bearer verified-athlete-token"},
+    )
+    assert own.status_code == 200, own.text
+
+
+def test_academy_cannot_use_unscoped_athlete_progress_endpoint(monkeypatch):
+    from productization import product_api
+
+    monkeypatch.setenv("KAIZO_IDENTITY_MODE", "oidc")
+    principal = _verified_product_principal(
+        role="academy", actor="auth0|academy-A", academy_id="ACADEMY-A",
+        permissions={"product", "academy:read"},
+    )
+    monkeypatch.setattr(product_api, "resolve_principal", lambda *args: principal)
+
+    response = client().get(
+        "/api/v1/product/athletes/ATHLETE-A/progress",
+        params={"resource_tenant_id": "TENANT-A"},
+        headers={"Authorization": "Bearer verified-academy-token"},
+    )
+    assert response.status_code == 403
+
+
+def test_progress_routes_accept_bearer_without_identity_headers(monkeypatch):
+    from productization import product_api
+
+    observed = {}
+
+    def fake_ctx(actor_id, role, tenant_id, owner, authorization=None):
+        observed["authorization"] = authorization
+        return object()
+
+    class FakeSurface:
+        def parent_progress(self, context, resource_tenant_id, athlete_id, extra):
+            return {"ok": True}
+
+    monkeypatch.setattr(product_api, "ctx", fake_ctx)
+    monkeypatch.setattr(product_api, "get_surface", lambda: FakeSurface())
+
+    response = client().get(
+        "/api/v1/product/parents/linked/ATHLETE-A/progress",
+        params={"resource_tenant_id": "TENANT-A"},
+        headers={"Authorization": "Bearer verified-parent-token"},
+    )
+    assert response.status_code == 200
+    assert observed["authorization"] == "Bearer verified-parent-token"
