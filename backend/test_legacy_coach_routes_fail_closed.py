@@ -76,6 +76,12 @@ FORGED_BODY = {
         ("POST", "/api/v1/reporting/coach-summary"),
         ("POST", "/api/v1/reporting/export"),
         ("GET", "/api/v1/reporting/export/legacy-report"),
+        ("POST", "/api/v1/knowledge-runtime/feat-047/provenance"),
+        ("POST", "/api/v1/knowledge-runtime/feat-048/lifecycle"),
+        ("POST", "/api/v1/knowledge-runtime/feat-050/link"),
+        ("POST", "/api/v1/audit-trace/feat-052/trace"),
+        ("POST", "/api/v1/audit-trace/feat-053/governance"),
+        ("POST", "/api/v1/audit-trace/feat-055/trace"),
     ],
 )
 def test_unscoped_legacy_core_routes_fail_closed(method: str, path: str):
@@ -102,6 +108,8 @@ def test_openapi_hides_retired_routes_and_keeps_protected_replacements():
     assert "/api/v1/product/coach/athletes" in paths
     assert "/api/v1/training-workflow/feat-037/retest" in paths
     assert "/api/v1/state-cycle/feat-042/digital-twin-state" in paths
+    assert not any(path.startswith("/api/v1/knowledge-runtime") for path in paths)
+    assert not any(path.startswith("/api/v1/audit-trace") for path in paths)
 
 
 
@@ -110,6 +118,8 @@ def test_unscoped_new_runtimes_do_not_mutate_memory_or_accept_forged_authority()
     import competition_runtime
     import evidence_safety_runtime
     import reporting_runtime
+    import knowledge_runtime
+    import audit_trace_runtime
 
     for mapping in (
         academy_ops_runtime.ACADEMIES,
@@ -128,6 +138,11 @@ def test_unscoped_new_runtimes_do_not_mutate_memory_or_accept_forged_authority()
     ):
         mapping.clear()
     evidence_safety_runtime.MEMORY.clear()
+    knowledge_runtime.MEMORY_ITEMS.clear()
+    knowledge_runtime.MEMORY_LINKS.clear()
+    audit_trace_runtime.MEMORY_EVENTS.clear()
+    audit_trace_runtime.MEMORY_GOVERNANCE.clear()
+    audit_trace_runtime.MEMORY_LINKS.clear()
 
     cases = [
         ("/api/v1/evidence-safety/feat-057/evidence-quality", {
@@ -149,12 +164,19 @@ def test_unscoped_new_runtimes_do_not_mutate_memory_or_accept_forged_authority()
             "progress": {"status": "IMPROVING"}, "recorded_by": "forged-coach",
             "coach_final_authority": True,
         }),
+        ("/api/v1/knowledge-runtime/feat-047/provenance", FORGED_BODY),
+        ("/api/v1/audit-trace/feat-052/trace", FORGED_BODY),
     ]
     for path, payload in cases:
         response = client.post(path, json=payload, headers=FORGED_HEADERS)
         assert response.status_code == 410, (path, response.status_code, response.text)
 
     assert evidence_safety_runtime.MEMORY == []
+    assert knowledge_runtime.MEMORY_ITEMS == {}
+    assert knowledge_runtime.MEMORY_LINKS == []
+    assert audit_trace_runtime.MEMORY_EVENTS == []
+    assert audit_trace_runtime.MEMORY_GOVERNANCE == {}
+    assert audit_trace_runtime.MEMORY_LINKS == []
     assert all(not mapping for mapping in (
         academy_ops_runtime.ACADEMIES, academy_ops_runtime.MEMBERSHIPS,
         academy_ops_runtime.GROUPS, academy_ops_runtime.ASSIGNMENTS,
