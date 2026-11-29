@@ -18,12 +18,12 @@ def test_all_audit_trace_mutations_fail_closed_pending_authorization():
     ]
     for path, payload in cases:
         response = client.post(path, json=payload)
-        assert response.status_code == 503, (path, response.status_code, response.text)
-        assert "temporarily disabled" in response.json()["detail"]
+        assert response.status_code == 410, (path, response.status_code, response.text)
+        assert "legacy Core API retired" in response.json()["detail"]
 
 
 def test_audit_trace_rejects_anonymous_and_bearer_requests_until_scoped_controls_exist():
     path = "/api/v1/audit-trace/feat-052/trace"
     payload = {"actor_id": "coach-1", "action": "X", "coach_final_authority": True}
-    assert client.post(path, json=payload).status_code == 503
-    assert client.post(path, json=payload, headers={"Authorization": "Bearer invalid"}).status_code == 503
+    assert client.post(path, json=payload).status_code == 410
+    assert client.post(path, json=payload, headers={"Authorization": "Bearer invalid"}).status_code == 410
