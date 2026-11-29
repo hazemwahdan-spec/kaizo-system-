@@ -2034,6 +2034,9 @@ LEGACY_UNSCOPED_COACH_ROUTE_PREFIXES = (
     "/api/v1/academy",
     "/api/v1/competition",
     "/api/v1/reporting",
+    # Legacy Coach knowledge/audit routers are disabled and replaced by scoped Product API.
+    "/api/v1/knowledge-runtime",
+    "/api/v1/audit-trace",
 )
 
 
