@@ -23,7 +23,7 @@ jobs:
         env:
           PYTHONPATH: ..
           KAIZO_IDENTITY_MODE: development
-        run: pytest -q ../productization/test_product_api.py ../productization/test_runtime_adapter.py
+        run: pytest -q ../productization/test_product_api.py ../productization/test_runtime_adapter.py ../productization/test_product_api_security_regression.py
       - name: Validate role contract
         run: |
           python - <<'PY'

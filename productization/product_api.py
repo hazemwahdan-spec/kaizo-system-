@@ -257,16 +257,52 @@ def intervention(
 def progress(
     athlete_id: str,
     resource_tenant_id: str,
-    actor_id: str = Header(..., alias="X-KAIZO-Actor"),
-    role: str = Header(..., alias="X-KAIZO-Role"),
-    tenant_id: str = Header(..., alias="X-KAIZO-Tenant"),
+    actor_id: str | None = Header(None, alias="X-KAIZO-Actor"),
+    role: str | None = Header(None, alias="X-KAIZO-Role"),
+    tenant_id: str | None = Header(None, alias="X-KAIZO-Tenant"),
     owner: str | None = Header(None, alias="X-KAIZO-Resource-Owner"),
     authorization: str | None = Header(None, alias="Authorization"),
 ):
-    if role == "athlete" and owner != athlete_id:
-        raise HTTPException(status_code=403, detail="athlete self-scope required")
+    """Read progress only for the verified Coach owner or the verified Athlete self."""
     try:
-        return get_surface().athlete_progress(ctx(actor_id, role, tenant_id, owner, authorization), resource_tenant_id, athlete_id, [])
+        principal = resolve_principal(
+            actor_id or "", role or "", tenant_id or "", owner, authorization
+        )
+    except IdentityNotConfiguredError as exc:
+        raise HTTPException(status_code=401, detail="verified authentication required") from exc
+
+    require_product_permission(principal)
+    resource_tenant_id = _coach_resource_tenant(principal, resource_tenant_id)
+
+    if principal.role == "coach":
+        if principal.verified and not persistence.is_postgres_enabled():
+            raise HTTPException(status_code=503, detail="durable Coach API requires PostgreSQL")
+        athlete = coach_roster.get_owned_athlete(
+            tenant_id=principal.tenant_id,
+            coach_actor_id=principal.actor_id,
+            athlete_id=athlete_id,
+        )
+        if athlete is None:
+            raise HTTPException(status_code=404, detail="athlete not found in Coach scope")
+    elif principal.role == "athlete":
+        if principal.resource_owner_id != athlete_id:
+            raise HTTPException(status_code=403, detail="athlete self-scope required")
+    else:
+        raise HTTPException(
+            status_code=403,
+            detail="this role requires a dedicated scoped progress endpoint",
+        )
+
+    context = RuntimeContext(
+        actor_id=principal.actor_id,
+        role=principal.role,
+        tenant_id=principal.tenant_id,
+        resource_owner_id=principal.resource_owner_id,
+    )
+    try:
+        return get_surface().athlete_progress(
+            context, resource_tenant_id, athlete_id, []
+        )
     except RuntimeAuthorizationError as exc:
         deny(exc)
 
@@ -275,14 +311,14 @@ def progress(
 def parent_progress(
     athlete_id: str,
     resource_tenant_id: str,
-    actor_id: str = Header(..., alias="X-KAIZO-Actor"),
-    role: str = Header(..., alias="X-KAIZO-Role"),
-    tenant_id: str = Header(..., alias="X-KAIZO-Tenant"),
+    actor_id: str | None = Header(None, alias="X-KAIZO-Actor"),
+    role: str | None = Header(None, alias="X-KAIZO-Role"),
+    tenant_id: str | None = Header(None, alias="X-KAIZO-Tenant"),
     owner: str | None = Header(None, alias="X-KAIZO-Resource-Owner"),
     authorization: str | None = Header(None, alias="Authorization"),
 ):
     try:
-        return get_surface().parent_progress(ctx(actor_id, role, tenant_id, owner, authorization), resource_tenant_id, athlete_id, [])
+        return get_surface().parent_progress(ctx(actor_id or "", role or "", tenant_id or "", owner, authorization), resource_tenant_id, athlete_id, [])
     except RuntimeAuthorizationError as exc:
         deny(exc)
 
