@@ -41,3 +41,5 @@ jobs:
               assert any("authorize_execution" in x or "execution" in x for x in spec["cannot"])
           print("PHASE_7_PRODUCT_CONTRACT_PASS")
           PY
+      - name: Verify all Coach Staging secret workflows are main-only
+        run: python productization/test_cloudflare_staging_deploy_boundary.py
