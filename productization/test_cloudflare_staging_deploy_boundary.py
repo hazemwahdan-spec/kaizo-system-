@@ -1,5 +1,6 @@
 """Executable safety checks for the Cloudflare Staging deployment boundary."""
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,4 +35,27 @@ assert 'if os.environ["KAIZO_OIDC_AUDIENCE"].strip() != STAGING_OIDC_AUDIENCE:' 
 assert "refuses a non-Staging OIDC audience" in WORKER
 assert 'if os.environ["KAIZO_IDENTITY_MODE"].strip().lower() != "oidc":' in WORKER
 
-print("PASS: manual main-only deploy; isolated Staging Auth0 client/audience; runtime fail-closed OIDC audience; memory-only Worker target")
+# Every Coach workflow that exposes a Staging database or OIDC bearer secret
+# must be main-only. This includes the newer OIDC-only proof workflow.
+staging_secret_workflows = (
+    (".github/workflows/coach-scoped-evidence-staging-schema.yml",
+     "prepare-staging-schema", "KAIZO_STAGING_DATABASE_URL"),
+    (".github/workflows/coach-auth0-staging-live-proof.yml",
+     "auth0-coach-live-proof", "KAIZO_OIDC_BEARER_TOKEN"),
+    (".github/workflows/coach-auth0-staging-oidc-only-live-proof.yml",
+     "oidc-only-live-proof", "KAIZO_OIDC_BEARER_TOKEN"),
+)
+for relative_path, job_name, secret_name in staging_secret_workflows:
+    source = (ROOT / relative_path).read_text(encoding="utf-8")
+    assert secret_name in source, f"{relative_path} must declare its expected Staging secret"
+    match = re.search(
+        rf"(?ms)^  {re.escape(job_name)}:\\n(.*?)(?=^  [A-Za-z0-9_-]+:|\\Z)",
+        source,
+    )
+    assert match, f"{relative_path} must contain job {job_name}"
+    assert re.search(
+        r"(?m)^    if: github\\.ref == 'refs/heads/main'$",
+        match.group(1),
+    ), f"{relative_path} must restrict its secret-bearing job to main"
+
+print("PASS: memory-only Staging Worker, isolated audience, and all Coach Staging secret workflows are main-only")
