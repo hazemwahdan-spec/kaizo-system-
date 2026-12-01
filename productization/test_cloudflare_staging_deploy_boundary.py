@@ -49,12 +49,12 @@ for relative_path, job_name, secret_name in staging_secret_workflows:
     source = (ROOT / relative_path).read_text(encoding="utf-8")
     assert secret_name in source, f"{relative_path} must declare its expected Staging secret"
     match = re.search(
-        rf"(?ms)^  {re.escape(job_name)}:\\n(.*?)(?=^  [A-Za-z0-9_-]+:|\\Z)",
+        rf"(?ms)^  {re.escape(job_name)}:\n(.*?)(?=^  [A-Za-z0-9_-]+:|\Z)",
         source,
     )
     assert match, f"{relative_path} must contain job {job_name}"
     assert re.search(
-        r"(?m)^    if: github\\.ref == 'refs/heads/main'$",
+        r"(?m)^    if: github\.ref == 'refs/heads/main'$",
         match.group(1),
     ), f"{relative_path} must restrict its secret-bearing job to main"
 
