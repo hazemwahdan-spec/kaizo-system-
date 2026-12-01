@@ -1,0 +1,36 @@
+name: Coach Auth0 Staging OIDC-Only Live Proof
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  oidc-only-live-proof:
+    # Staging Bearer credentials are exposed only to the reviewed default branch.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 5
+    env:
+      KAIZO_STAGING_API_URL: ${{ vars.KAIZO_STAGING_API_URL }}
+      KAIZO_STAGING_API_HOST: ${{ vars.KAIZO_STAGING_API_HOST }}
+      KAIZO_PRODUCTION_API_HOST: ${{ vars.KAIZO_PRODUCTION_API_HOST }}
+      KAIZO_OIDC_BEARER_TOKEN: ${{ secrets.KAIZO_OIDC_BEARER_TOKEN }}
+      KAIZO_OIDC_WRONG_AUDIENCE_TOKEN: ${{ secrets.KAIZO_OIDC_WRONG_AUDIENCE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Require disposable Auth0 Staging token
+        shell: bash
+        run: |
+          if [ -z "$KAIZO_OIDC_BEARER_TOKEN" ]; then
+            echo "KAIZO_OIDC_BEARER_TOKEN Staging environment secret is required."
+            exit 1
+          fi
+      - name: Run GET-only OIDC trust checks (no Coach data or persistence access)
+        run: python scripts/verify_coach_auth0_staging_oidc.py
