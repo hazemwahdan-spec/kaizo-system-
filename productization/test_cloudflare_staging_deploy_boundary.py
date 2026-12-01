@@ -28,6 +28,10 @@ assert "clientId: isKaizoCoachStaging" in AUTH_CONFIG
 assert "audience: isKaizoCoachStaging" in AUTH_CONFIG
 assert "https://api.staging.kaizo.system" in AUTH_CONFIG
 assert "https://api.kaizo.system" in AUTH_CONFIG
-assert '("KAIZO_OIDC_AUDIENCE", "https://api.staging.kaizo.system")' in WORKER
+assert 'STAGING_OIDC_AUDIENCE = "https://api.staging.kaizo.system"' in WORKER
+assert '("KAIZO_OIDC_AUDIENCE", STAGING_OIDC_AUDIENCE)' in WORKER
+assert 'if os.environ["KAIZO_OIDC_AUDIENCE"].strip() != STAGING_OIDC_AUDIENCE:' in WORKER
+assert "refuses a non-Staging OIDC audience" in WORKER
+assert 'if os.environ["KAIZO_IDENTITY_MODE"].strip().lower() != "oidc":' in WORKER
 
-print("PASS: manual main-only deploy; isolated Staging Auth0 client/audience; memory-only Worker target; explicit Wrangler config")
+print("PASS: manual main-only deploy; isolated Staging Auth0 client/audience; runtime fail-closed OIDC audience; memory-only Worker target")
