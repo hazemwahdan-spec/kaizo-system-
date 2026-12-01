@@ -20,6 +20,9 @@ from workers import WorkerEntrypoint, asgi
 from app import app
 
 
+STAGING_OIDC_AUDIENCE = "https://api.staging.kaizo.system"
+
+
 class Default(WorkerEntrypoint):
     async def fetch(self, request):
         environment = str(getattr(self.env, "KAIZO_ENVIRONMENT", "")).strip().lower()
@@ -42,7 +45,7 @@ class Default(WorkerEntrypoint):
         for name, default in (
             ("KAIZO_IDENTITY_MODE", "oidc"),
             ("KAIZO_OIDC_ISSUER", "https://kaizo-system.us.auth0.com/"),
-            ("KAIZO_OIDC_AUDIENCE", "https://api.staging.kaizo.system"),
+            ("KAIZO_OIDC_AUDIENCE", STAGING_OIDC_AUDIENCE),
             (
                 "KAIZO_OIDC_JWKS_URL",
                 "https://kaizo-system.us.auth0.com/.well-known/jwks.json",
@@ -50,5 +53,12 @@ class Default(WorkerEntrypoint):
         ):
             value = getattr(self.env, name, None)
             os.environ[name] = str(value if value is not None else default)
+
+        # A dashboard override must never make this memory-only Staging Worker
+        # accept Production tokens. Reject any non-Staging audience at runtime.
+        if os.environ["KAIZO_IDENTITY_MODE"].strip().lower() != "oidc":
+            raise RuntimeError("KAIZO Coach Staging requires OIDC identity mode")
+        if os.environ["KAIZO_OIDC_AUDIENCE"].strip() != STAGING_OIDC_AUDIENCE:
+            raise RuntimeError("KAIZO Coach Staging refuses a non-Staging OIDC audience")
 
         return await asgi.fetch(app, request, self.env)
