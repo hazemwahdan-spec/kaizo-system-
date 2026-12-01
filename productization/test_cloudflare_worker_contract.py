@@ -32,9 +32,13 @@ def test_cloudflare_staging_is_isolated_from_production_database():
 
 def test_cloudflare_runtime_keeps_oidc_identity_enforced():
     config = json.loads((ROOT / "wrangler.jsonc").read_text(encoding="utf-8"))
+    worker = (ROOT / "cloudflare_worker.py").read_text(encoding="utf-8")
     assert config["vars"]["KAIZO_IDENTITY_MODE"] == "oidc"
     assert config["vars"]["KAIZO_OIDC_ISSUER"] == "https://kaizo-system.us.auth0.com/"
     assert config["vars"]["KAIZO_OIDC_AUDIENCE"] == "https://api.staging.kaizo.system"
+    assert 'STAGING_OIDC_AUDIENCE = "https://api.staging.kaizo.system"' in worker
+    assert 'if os.environ["KAIZO_OIDC_AUDIENCE"].strip() != STAGING_OIDC_AUDIENCE:' in worker
+    assert "refuses a non-Staging OIDC audience" in worker
 
 
 def test_pyodide_uses_non_binary_psycopg_driver():
