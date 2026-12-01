@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/coach-athlete-ownership-boundary
+      - fix/coach-staging-secret-workflow-main-guard-20261201
     paths:
       - "cloudflare_worker.py"
       - "wrangler.jsonc"
