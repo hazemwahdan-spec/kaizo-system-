@@ -17,6 +17,7 @@ on:
   pull_request:
     branches:
       - main
+      - fix/coach-staging-auth0-isolation
     paths:
       - "cloudflare_worker.py"
       - "wrangler.jsonc"
