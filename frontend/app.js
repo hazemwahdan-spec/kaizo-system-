@@ -546,6 +546,30 @@ async function loadCoachActionHistory(athleteId){
  }
 }
 
+async function loadCoachAthleteAuditReview(){
+ const athleteId=selectedCoachAthleteId;
+ const notice=document.getElementById("athleteAuditReviewNotice");
+ const content=document.getElementById("athleteAuditReviewContent");
+ const query=(document.getElementById("coachAuditQuery")?.value||"").trim();
+ if(!notice||!content)return;
+ if(!athleteId){notice.textContent="Select an athlete from your verified roster first.";content.textContent="";return}
+ if(!query){notice.textContent="Enter a search term. No audit query was sent.";content.textContent="";return}
+ notice.textContent="Searching verified audit events for this owned athlete…";content.innerHTML="";
+ try{
+  const path="/coach/athletes/"+encodeURIComponent(athleteId)+"/audit-review?query="+encodeURIComponent(query);
+  const data=await productCall(path);
+  if(selectedCoachAthleteId!==String(athleteId))return;
+  const rows=Array.isArray(data.results)?data.results:[];
+  if(data.status==="INSUFFICIENT_EVIDENCE"){notice.textContent="Audit evidence is unavailable: "+String(data.message||"durable evidence is required");return}
+  notice.textContent=rows.length?rows.length+" verified audit match(es). Read-only review; no audit event was created.":"No verified audit events match this search.";
+  content.innerHTML=rows.map(item=>'<article class="coach-action-history-item"><h5>'+escapeHtml(item.action||"Recorded action")+'</h5><p>Verified Coach actor: '+escapeHtml(item.actor_id||"")+'</p><small>'+escapeHtml(item.occurred_at||"Timestamp unavailable")+'</small><p>'+escapeHtml(item.reason||"")+'</p><small>Source: '+escapeHtml(item.source||"")+' · '+escapeHtml(item.source_record_id||"")+'</small></article>').join("");
+ }catch(e){
+  if(selectedCoachAthleteId!==String(athleteId))return;
+  notice.textContent="Audit review unavailable: "+String(e&&e.message?e.message:e);
+  content.textContent="No audit data is displayed when authentication or authorization fails.";
+ }
+}
+
 async function loadCoachProductActionTraces(athleteId=selectedCoachAthleteId){
  const notice=document.getElementById("coachProductActionTraceNotice");
  const output=document.getElementById("coachProductActionTraceOutput");
@@ -599,30 +623,6 @@ async function createCoachProductActionTrace(event){
   output.textContent="The server rejected the trace or could not verify its durable source records.";
  }
 }
-async function loadCoachAthleteAuditReview(){
- const athleteId=selectedCoachAthleteId;
- const notice=document.getElementById("athleteAuditReviewNotice");
- const content=document.getElementById("athleteAuditReviewContent");
- const query=(document.getElementById("coachAuditQuery")?.value||"").trim();
- if(!notice||!content)return;
- if(!athleteId){notice.textContent="Select an athlete from your verified roster first.";content.textContent="";return}
- if(!query){notice.textContent="Enter a search term. No audit query was sent.";content.textContent="";return}
- notice.textContent="Searching verified audit events for this owned athlete…";content.innerHTML="";
- try{
-  const path="/coach/athletes/"+encodeURIComponent(athleteId)+"/audit-review?query="+encodeURIComponent(query);
-  const data=await productCall(path);
-  if(selectedCoachAthleteId!==String(athleteId))return;
-  const rows=Array.isArray(data.results)?data.results:[];
-  if(data.status==="INSUFFICIENT_EVIDENCE"){notice.textContent="Audit evidence is unavailable: "+String(data.message||"durable evidence is required");return}
-  notice.textContent=rows.length?rows.length+" verified audit match(es). Read-only review; no audit event was created.":"No verified audit events match this search.";
-  content.innerHTML=rows.map(item=>'<article class="coach-action-history-item"><h5>'+escapeHtml(item.action||"Recorded action")+'</h5><p>Verified Coach actor: '+escapeHtml(item.actor_id||"")+'</p><small>'+escapeHtml(item.occurred_at||"Timestamp unavailable")+'</small><p>'+escapeHtml(item.reason||"")+'</p><small>Source: '+escapeHtml(item.source||"")+' · '+escapeHtml(item.source_record_id||"")+'</small></article>').join("");
- }catch(e){
-  if(selectedCoachAthleteId!==String(athleteId))return;
-  notice.textContent="Audit review unavailable: "+String(e&&e.message?e.message:e);
-  content.textContent="No audit data is displayed when authentication or authorization fails.";
- }
-}
-
 async function loadCoachAthleteStatusHistory(athleteId){
  const target=document.getElementById("athleteStatusHistory");if(!target)return;
  try{const data=await productCall("/coach/athletes/"+encodeURIComponent(athleteId)+"/status-history");
