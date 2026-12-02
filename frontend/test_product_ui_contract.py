@@ -394,3 +394,23 @@ def test_coach_scoped_evidence_and_governance_ui_uses_product_bearer_api():
     assert 'X-KAIZO-Actor' not in APP
     assert 'X-KAIZO-Tenant' not in APP
     assert "execution_authorized:true" not in APP.replace(" ", "").lower()
+
+def test_coach_product_action_traceability_ui_uses_verified_history_and_protected_product_bearer():
+    assert 'id="coachProductActionTraceForm"' in APP
+    assert "async function createCoachProductActionTrace(event)" in APP
+    assert "async function loadCoachProductActionTraces(" in APP
+    assert "item.actor_attribution_verified&&item.source_record_id" in APP.replace(" ", "")
+    assert "Verified source record ID: " in APP
+    assert "loadCoachProductActionTraces(athleteId)" in APP
+    assert "product-action-traces" in APP
+    assert '"Authorization":"Bearer "+token' in APP
+    start = APP.index("async function createCoachProductActionTrace(event)")
+    end = APP.index("\nasync function loadCoachAthleteDecisionCycles", start)
+    trace_flow = APP[start:end]
+    assert "product_action:action" in trace_flow.replace(" ", "")
+    assert "source_record_ids:sourceIds" in trace_flow.replace(" ", "")
+    assert "trace_reason:reason" in trace_flow.replace(" ", "")
+    assert "tenant_id" not in trace_flow
+    assert "coach_actor_id" not in trace_flow
+    assert "actor_id" not in trace_flow
+    assert "execution_authorized:true" not in APP.replace(" ", "").lower()
