@@ -191,7 +191,7 @@ async function viewCoachAthlete(athleteId){
    '<section id="athleteDecisionExecutionSection" hidden><h4>Coach decision and adaptation</h4><p class="muted">This creates a durable, athlete-scoped decision cycle and records adaptation against its exact ID. Coach Final Authority remains active; execution is not authorized.</p><form id="coachDecisionCycleForm" class="coach-roster-form" onsubmit="createCoachDecisionCycle(event)"><label for="coachDecisionCaseId">Case reference</label><input id="coachDecisionCaseId" maxlength="120" required placeholder="e.g. U15-CASE-001"><label for="coachDecisionChoice">Coach decision</label><input id="coachDecisionChoice" maxlength="500" required placeholder="Describe the selected coaching decision"><label for="coachIntervention">Planned intervention</label><input id="coachIntervention" maxlength="500" required placeholder="Describe the intervention"><label for="coachResponseKpi">Response / KPI observation</label><input id="coachResponseKpi" maxlength="500" required placeholder="Record the observed response"><label for="coachRetest">Retest result</label><input id="coachRetest" maxlength="500" required placeholder="Record the retest result"><button type="submit">Save decision cycle</button></form><div id="coachDecisionCycleNotice" class="notice">Select an athlete and record the Coach decision.</div><pre id="coachDecisionCycleReadback" class="output"></pre><form id="coachAdaptationForm" class="coach-roster-form" hidden onsubmit="adaptCoachDecisionCycle(event)"><h5>Record adaptation for the saved cycle</h5><label for="coachAdaptationCommonCore">Common Core to preserve</label><input id="coachAdaptationCommonCore" maxlength="500" required placeholder="Principle that must remain unchanged"><label for="coachAdaptationBasis">Dynamic input / adaptation basis</label><input id="coachAdaptationBasis" maxlength="500" required placeholder="Current readiness or performance evidence"><label for="coachAdaptationChange">Individual adjustment</label><input id="coachAdaptationChange" maxlength="500" required placeholder="Specific adjustment"><button type="submit">Save adaptation</button></form></section>'+
    '<section id="coachDigitalTwinSection" hidden><h4>Digital Twin state and decision linkage (FEAT-042–045)</h4><p class="muted">Versioned state for this athlete, protected by verified Coach ownership and evidence references. Execution remains disabled.</p><form id="coachDigitalTwinForm" class="coach-roster-form" onsubmit="saveCoachDigitalTwinState(event)"><label for="coachTwinCaseId">Case reference</label><input id="coachTwinCaseId" maxlength="120" required placeholder="e.g. U15-CASE-001"><label for="coachTwinSourceEvent">Source event</label><input id="coachTwinSourceEvent" maxlength="120" required placeholder="e.g. RETEST_COMPLETED"><label for="coachTwinEvidenceRefs">Evidence references (comma-separated)</label><input id="coachTwinEvidenceRefs" maxlength="500" required placeholder="REF-001, REF-002"><label for="coachTwinState">State data (JSON)</label><textarea id="coachTwinState" rows="4" required>{\"readiness\":\"medium\",\"kpi\":{}}</textarea><button type="submit">Save Digital Twin state</button></form><div class="coach-roster-form"><button type="button" onclick="linkCoachDecisionToDigitalTwinState()">Link current Coach decision to this state (FEAT-044)</button><button type="button" class="secondary" onclick="loadCoachNextState()">Load linked next-state context (FEAT-045)</button></div><div id="coachDigitalTwinLinkNotice" class="notice">Record a Coach decision and save a Digital Twin state before linking.</div><pre id="coachDigitalTwinLinkReadback" class="output" aria-live="polite"></pre><div id="coachDigitalTwinNotice" class="notice">Select an athlete to load its scoped Digital Twin state.</div><pre id="coachDigitalTwinReadback" class="output"></pre><h5>State history</h5><div id="coachDigitalTwinHistory"></div></section>'+
    '<section id="athleteDecisionWorkspaceSection" hidden><h4>Decision-cycle workspace</h4><p class="muted">Read-only view of persisted assessments, attached evidence, diagnosis, Coach decisions, training and retest records.</p><div id="athleteDecisionWorkspaceNotice" class="notice">Loading persisted decision-cycle evidence…</div><div id="athleteDecisionWorkspaceContent"></div></section>'+
-   '<section id="athleteActionHistorySection" hidden><h4>Coach action history</h4><p class="muted">Only tenant-scoped events attributable to this verified Coach are shown. FEAT-044 state links are related lineage; their actor is not verified.</p><div id="athleteActionHistoryNotice" class="notice">Loading recorded actions…</div><div id="athleteActionHistoryContent"></div></section>'+
+   '<section id="athleteActionHistorySection" hidden><h4>Coach action history</h4><p class="muted">Only tenant-scoped events attributable to this verified Coach are shown. FEAT-044 state links are related lineage; their actor is not verified.</p><div id="athleteActionHistoryNotice" class="notice">Loading recorded actions…</div><div id="athleteActionHistoryContent"></div><form id="coachProductActionTraceForm" class="coach-roster-form" onsubmit="createCoachProductActionTrace(event)"><h5>FEAT-055 · Product-action traceability</h5><label for="coachProductAction">Product action</label><input id="coachProductAction" required maxlength="120" value="COACH_REPORT_GENERATED"><label for="coachProductActionSourceIds">Verified source record IDs from the action history (comma-separated)</label><input id="coachProductActionSourceIds" required maxlength="1000" placeholder="Enter verified source record IDs shown above"><label for="coachProductActionTraceReason">Trace reason</label><textarea id="coachProductActionTraceReason" required maxlength="1000" placeholder="Explain why this product action is linked to the verified source records"></textarea><button type="submit">Record product-action trace</button></form><button type="button" class="secondary" onclick="loadCoachProductActionTraces()">Refresh product-action traces</button><div id="coachProductActionTraceNotice" class="notice">No product-action trace loaded.</div><pre id="coachProductActionTraceOutput" class="output" aria-live="polite"></pre></section>'+
    '<section id="athleteAuditReviewSection" hidden><h4>Coach-scoped audit review</h4><p class="muted">Search is restricted to this selected athlete and the verified Coach/tenant scope.</p><label for="coachAuditQuery">Search term</label><input id="coachAuditQuery" maxlength="200" placeholder="Enter an action, decision, or reason"><button type="button" onclick="loadCoachAthleteAuditReview()">Search verified audit</button><div id="athleteAuditReviewNotice" class="notice">Enter a search term to review this athlete’s verified audit events.</div><div id="athleteAuditReviewContent"></div></section>'+
    '<section id="coachEvidenceGovernanceSection" hidden><h4>Evidence, Knowledge & Governance (FEAT-047–050, 052–053)</h4><p class="muted">Verified Coach Bearer token; selected-athlete ownership scope; verified evidence only. Execution is not authorized.</p><form class="coach-roster-form" onsubmit="createCoachEvidenceProvenance(event)"><h5>FEAT-047 · Provenance</h5><input id="coachKnowledgeId" required placeholder="Knowledge ID"><input id="coachSourceType" required placeholder="Source type"><input id="coachSourceRef" required placeholder="Source reference"><input id="coachSourceVersion" required placeholder="Source version"><textarea id="coachProvenanceNote" required placeholder="Provenance note"></textarea><input id="coachProvenanceEvidence" required placeholder="Verified evidence IDs, comma-separated"><button type="submit">Save provenance</button></form><form class="coach-roster-form" onsubmit="changeCoachKnowledgeLifecycle(event)"><h5>FEAT-048 · Lifecycle</h5><input id="coachLifecycleKnowledgeId" required placeholder="Knowledge ID"><select id="coachLifecycleTarget"><option>REVIEW</option><option>APPROVED</option><option>REJECTED</option><option>RETIRED</option><option>DRAFT</option></select><input id="coachLifecycleVersion" type="number" min="1" required placeholder="Expected version"><button type="submit">Change lifecycle</button></form><form class="coach-roster-form" onsubmit="searchCoachKnowledge(event)"><h5>FEAT-049 · Approved knowledge retrieval</h5><input id="coachKnowledgeQuery" required placeholder="Search query"><button type="submit">Search knowledge</button></form><form class="coach-roster-form" onsubmit="linkCoachKnowledgeToSession(event)"><h5>FEAT-050 · Link to owned session</h5><input id="coachLinkKnowledgeId" required placeholder="Approved knowledge ID"><input id="coachLinkSessionId" required placeholder="Coach-created session ID"><input id="coachLinkType" required placeholder="Link type"><input id="coachLinkEvidence" required placeholder="Evidence IDs"><button type="submit">Link knowledge</button></form><form class="coach-roster-form" onsubmit="createCoachActorTrace(event)"><h5>FEAT-052 · Actor trace</h5><input id="coachTraceAction" required placeholder="Action"><input id="coachTraceEvidence" placeholder="Verified evidence IDs"><input id="coachTraceCorrelation" placeholder="Correlation ID (optional)"><button type="submit">Record trace</button></form><form class="coach-roster-form" onsubmit="saveCoachGovernance(event)"><h5>FEAT-053 · Governance</h5><select id="coachGovernanceResourceType"><option value="KNOWLEDGE">Knowledge</option><option value="TRAINING_SESSION">Training session</option></select><input id="coachGovernanceResourceId" required placeholder="Resource ID"><input id="coachGovernanceStatus" required placeholder="Governance status"><textarea id="coachGovernanceMetadata">{}</textarea><input id="coachGovernanceVersion" type="number" min="1" placeholder="Expected version; blank for new"><button type="submit">Save governance</button></form><button type="button" onclick="loadCoachScopedEvidenceRecords()">Refresh actor traces</button><button type="button" onclick="loadCoachGovernanceRecord()">Read governance record</button><div id="coachScopedEvidenceNotice" class="notice">Select an owned athlete to begin.</div><pre id="coachScopedEvidenceOutput" class="output" aria-live="polite"></pre></section>';
   loadCoachAthleteStatusHistory(athleteId);
@@ -516,11 +516,15 @@ async function loadCoachActionHistory(athleteId){
   const data=await productCall("/coach/athletes/"+encodeURIComponent(athleteId)+"/action-history");
   if(selectedCoachAthleteId!==String(athleteId))return;
   if(data.status==="INSUFFICIENT_EVIDENCE"||data.available===false){
-   notice.textContent=data.message||"Durable action history is unavailable.";return;
+   notice.textContent=data.message||"Durable action history is unavailable.";
+   await loadCoachProductActionTraces(athleteId);
+   return;
   }
   const items=Array.isArray(data.items)?data.items:[];
   if(data.status==="NO_RECORDED_ACTIONS"||!items.length){
-   notice.textContent=data.message||"No attributable Coach actions are recorded for this athlete.";return;
+   notice.textContent=data.message||"No attributable Coach actions are recorded for this athlete.";
+   await loadCoachProductActionTraces(athleteId);
+   return;
   }
   notice.textContent=items.length+" recorded item(s). Reads do not create audit events.";
   content.innerHTML=items.map(item=>{
@@ -528,15 +532,73 @@ async function loadCoachActionHistory(athleteId){
     ? "Verified Coach actor: "+escapeHtml(item.actor_id||"")
     : "Related state link — actor attribution not verified";
    const detail=[item.decision_id?"Decision: "+item.decision_id:"",item.state_ref?"State: "+item.state_ref:"",item.state_version?"Version: "+item.state_version:""].filter(Boolean).join(" · ");
-   return '<article class="coach-action-history-item"><h5>'+escapeHtml(item.action||"Recorded action")+'</h5><p>'+actor+'</p><small>'+escapeHtml(item.occurred_at||"Timestamp unavailable")+'</small><p>'+escapeHtml(item.reason||"")+'</p><p>'+escapeHtml(detail)+'</p><small>Source: '+escapeHtml(item.source||"")+'</small></article>';
+   const sourceRecord=item.actor_attribution_verified&&item.source_record_id
+    ? '<small>Verified source record ID: '+escapeHtml(item.source_record_id)+'</small>'
+    : "";
+   return '<article class="coach-action-history-item"><h5>'+escapeHtml(item.action||"Recorded action")+'</h5><p>'+actor+'</p><small>'+escapeHtml(item.occurred_at||"Timestamp unavailable")+'</small><p>'+escapeHtml(item.reason||"")+'</p><p>'+escapeHtml(detail)+'</p>'+sourceRecord+'<small>Source: '+escapeHtml(item.source||"")+'</small></article>';
   }).join("");
+  await loadCoachProductActionTraces(athleteId);
  }catch(e){
   if(selectedCoachAthleteId!==String(athleteId))return;
   notice.textContent="Action history unavailable: "+String(e&&e.message?e.message:e);
   content.textContent="No action data is displayed when authentication or authorization fails.";
+  await loadCoachProductActionTraces(athleteId);
  }
 }
 
+async function loadCoachProductActionTraces(athleteId=selectedCoachAthleteId){
+ const notice=document.getElementById("coachProductActionTraceNotice");
+ const output=document.getElementById("coachProductActionTraceOutput");
+ if(!notice||!output)return;
+ if(!athleteId){notice.textContent="Select an owned athlete first.";output.textContent="";return}
+ notice.textContent="Loading durable FEAT-055 product-action traces…";
+ output.textContent="";
+ try{
+  const path="/coach/athletes/"+encodeURIComponent(athleteId)+"/product-action-traces";
+  const data=await productCall(path);
+  if(selectedCoachAthleteId!==String(athleteId))return;
+  const items=Array.isArray(data.items)?data.items:[];
+  notice.textContent=data.status==="INSUFFICIENT_EVIDENCE"
+   ? String(data.message||"Durable trace evidence is unavailable.")
+   : items.length+" durable product-action trace(s) available.";
+  output.textContent=pretty(data);
+ }catch(e){
+  if(selectedCoachAthleteId!==String(athleteId))return;
+  notice.textContent="Product-action trace history unavailable: "+String(e&&e.message?e.message:e);
+  output.textContent="No trace data is displayed when authentication or authorization fails.";
+ }
+}
+
+async function createCoachProductActionTrace(event){
+ event.preventDefault();
+ const athleteId=selectedCoachAthleteId;
+ const notice=document.getElementById("coachProductActionTraceNotice");
+ const output=document.getElementById("coachProductActionTraceOutput");
+ if(!athleteId){notice.textContent="Select an owned athlete first.";return}
+ const action=(document.getElementById("coachProductAction")?.value||"").trim();
+ const reason=(document.getElementById("coachProductActionTraceReason")?.value||"").trim();
+ const sourceIds=[...new Set((document.getElementById("coachProductActionSourceIds")?.value||"").split(",").map(value=>value.trim()).filter(Boolean))];
+ if(!action||!reason||!sourceIds.length){notice.textContent="Enter the product action, at least one verified source record ID, and the trace reason. No request was sent.";return}
+ notice.textContent="Recording FEAT-055 trace under verified Coach ownership…";
+ output.textContent="";
+ try{
+  const path="/coach/athletes/"+encodeURIComponent(athleteId)+"/product-action-traces";
+  const result=await productCall(path,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({product_action:action,source_record_ids:sourceIds,trace_reason:reason})
+  });
+  if(selectedCoachAthleteId!==String(athleteId))return;
+  output.textContent=pretty(result);
+  document.getElementById("coachProductActionTraceSourceIds").value="";
+  document.getElementById("coachProductActionTraceReason").value="";
+  await loadCoachProductActionTraces(athleteId);
+ }catch(e){
+  if(selectedCoachAthleteId!==String(athleteId))return;
+  notice.textContent="FEAT-055 trace was not recorded: "+String(e&&e.message?e.message:e);
+  output.textContent="The server rejected the trace or could not verify its durable source records.";
+ }
+}
 async function loadCoachAthleteAuditReview(){
  const athleteId=selectedCoachAthleteId;
  const notice=document.getElementById("athleteAuditReviewNotice");
