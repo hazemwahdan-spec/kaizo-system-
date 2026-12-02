@@ -405,7 +405,7 @@ def test_coach_product_action_traceability_ui_uses_verified_history_and_protecte
     assert "product-action-traces" in APP
     assert '"Authorization":"Bearer "+token' in APP
     start = APP.index("async function createCoachProductActionTrace(event)")
-    end = APP.index("\nasync function loadCoachAthleteAuditReview()", start)
+    end = APP.index("\nasync function loadCoachAthleteStatusHistory", start)
     trace_flow = APP[start:end]
     assert "product_action:action" in trace_flow.replace(" ", "")
     assert "source_record_ids:sourceIds" in trace_flow.replace(" ", "")
