@@ -570,6 +570,14 @@ async function loadCoachAthleteAuditReview(){
  }
 }
 
+async function loadCoachAthleteStatusHistory(athleteId){
+ const target=document.getElementById("athleteStatusHistory");if(!target)return;
+ try{const data=await productCall("/coach/athletes/"+encodeURIComponent(athleteId)+"/status-history");
+  if(selectedCoachAthleteId!==String(athleteId))return;
+  target.innerHTML=(data.history||[]).length?data.history.map(h=>'<p><strong>'+escapeHtml(h.previous_status)+' → '+escapeHtml(h.new_status)+'</strong><br><small>'+escapeHtml(h.reason)+' · '+escapeHtml(h.changed_by)+'</small></p>').join(""):'<p class="muted">No status changes recorded.</p>';
+ }catch(e){if(selectedCoachAthleteId!==String(athleteId))return;target.textContent="History unavailable: "+String(e&&e.message?e.message:e)}
+}
+
 async function loadCoachProductActionTraces(athleteId=selectedCoachAthleteId){
  const notice=document.getElementById("coachProductActionTraceNotice");
  const output=document.getElementById("coachProductActionTraceOutput");
@@ -623,14 +631,6 @@ async function createCoachProductActionTrace(event){
   output.textContent="The server rejected the trace or could not verify its durable source records.";
  }
 }
-async function loadCoachAthleteStatusHistory(athleteId){
- const target=document.getElementById("athleteStatusHistory");if(!target)return;
- try{const data=await productCall("/coach/athletes/"+encodeURIComponent(athleteId)+"/status-history");
-  if(selectedCoachAthleteId!==String(athleteId))return;
-  target.innerHTML=(data.history||[]).length?data.history.map(h=>'<p><strong>'+escapeHtml(h.previous_status)+' → '+escapeHtml(h.new_status)+'</strong><br><small>'+escapeHtml(h.reason)+' · '+escapeHtml(h.changed_by)+'</small></p>').join(""):'<p class="muted">No status changes recorded.</p>';
- }catch(e){if(selectedCoachAthleteId!==String(athleteId))return;target.textContent="History unavailable: "+String(e&&e.message?e.message:e)}
-}
-
 async function loadCoachAthleteDecisionCycles(athleteId){
   const target=document.getElementById("athleteDecisionCycles");if(!target)return;
   target.textContent="Loading persisted decision-cycle history…";
