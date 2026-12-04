@@ -14,8 +14,10 @@ on:
       - "scripts/verify_cloudflare_staging_local_runtime.py"
       - ".github/workflows/cloudflare-coach-staging-local-runtime.yml"
   pull_request:
+    # This is a stacked PR targeting the existing Auth0/Staging isolation PR.
+    # It intentionally does not target main, and does not merge PR #270.
     branches:
-      - main
+      - "fix/coach-staging-auth0-isolation"
     paths:
       - "cloudflare_worker.py"
       - "wrangler.jsonc"
