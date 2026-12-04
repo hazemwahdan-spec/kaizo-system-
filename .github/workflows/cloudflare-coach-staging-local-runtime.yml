@@ -1,0 +1,63 @@
+name: Cloudflare Coach Staging Local Runtime (No Deploy)
+
+on:
+  push:
+    branches:
+      - "fix/coach-staging-no-deploy-validation-*"
+    paths:
+      - "cloudflare_worker.py"
+      - "wrangler.jsonc"
+      - "pyproject.toml"
+      - "app.py"
+      - "backend/**"
+      - "productization/**"
+      - "scripts/verify_cloudflare_staging_local_runtime.py"
+      - ".github/workflows/cloudflare-coach-staging-local-runtime.yml"
+  pull_request:
+    # This is a stacked PR targeting the existing Auth0/Staging isolation PR.
+    # It intentionally does not target main, and does not merge PR #270.
+    branches:
+      - "fix/coach-staging-auth0-isolation"
+    paths:
+      - "cloudflare_worker.py"
+      - "wrangler.jsonc"
+      - "pyproject.toml"
+      - "app.py"
+      - "backend/**"
+      - "productization/**"
+      - "scripts/verify_cloudflare_staging_local_runtime.py"
+      - ".github/workflows/cloudflare-coach-staging-local-runtime.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-runtime-no-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      KAIZO_ENVIRONMENT: staging
+      KAIZO_PERSISTENCE_MODE: memory
+      KAIZO_IDENTITY_MODE: oidc
+      KAIZO_OIDC_AUDIENCE: https://api.staging.kaizo.system
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: astral-sh/setup-uv@v6
+      - name: Install dependencies and run local-only validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv python install 3.13
+          mv requirements.txt "$RUNNER_TEMP/kaizo-root-requirements.txt"
+          trap 'mv "$RUNNER_TEMP/kaizo-root-requirements.txt" requirements.txt' EXIT
+          uv sync --dev --no-install-project --python 3.13
+          uv run --no-sync --python 3.13 python backend/test_cloudflare_worker_import_guard.py
+          # wrangler.jsonc pins the Worker compatibility date before the Python 3.14 switch.
+          # This job has no Cloudflare credentials, DB URL, remote bindings,
+          # deploy command, or access to Production resources.
+          unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DATABASE_URL
+          uv run --no-sync --python 3.13 python scripts/verify_cloudflare_staging_local_runtime.py
