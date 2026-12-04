@@ -45,7 +45,7 @@ jobs:
         with:
           node-version: "22"
       - uses: astral-sh/setup-uv@v6
-      - name: Install Python 3.13 and Worker tooling
+      - name: Install dependencies and run local-only validation
         shell: bash
         run: |
           set -euo pipefail
@@ -53,13 +53,8 @@ jobs:
           mv requirements.txt "$RUNNER_TEMP/kaizo-root-requirements.txt"
           trap 'mv "$RUNNER_TEMP/kaizo-root-requirements.txt" requirements.txt' EXIT
           uv sync --dev --no-install-project --python 3.13
-      - name: Verify memory-only import boundary
-        run: uv run --no-sync --python 3.13 python backend/test_cloudflare_worker_import_guard.py
-      - name: Start local Python Worker and verify memory request cycle
-        shell: bash
-        run: |
-          set -euo pipefail
-          # This job intentionally has no Cloudflare token, account ID, DB URL,
-          # remote binding, deploy command, or access to production resources.
+          uv run --no-sync --python 3.13 python backend/test_cloudflare_worker_import_guard.py
+          # This job has no Cloudflare credentials, DB URL, remote bindings,
+          # deploy command, or access to Production resources.
           unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DATABASE_URL
           uv run --no-sync --python 3.13 python scripts/verify_cloudflare_staging_local_runtime.py
