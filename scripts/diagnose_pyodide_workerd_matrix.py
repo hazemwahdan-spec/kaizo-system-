@@ -78,7 +78,7 @@ def tail(log_file) -> str:
     return "\\n".join(log_file.read().splitlines()[-70:])
 
 
-def run_stage(name: str, entrypoint: str, expected: str) -> bool:
+def run_stage(name: str, entrypoint: str, expected: str, probe_path: str = "/") -> bool:
     port = free_port()
     config_path = None
     with tempfile.NamedTemporaryFile(
@@ -123,7 +123,7 @@ def run_stage(name: str, entrypoint: str, expected: str) -> bool:
                 stderr=subprocess.STDOUT, start_new_session=True,
             )
             try:
-                status, body = wait_http(f"http://127.0.0.1:{port}/", process, log_file)
+                status, body = wait_http(f"http://127.0.0.1:{port}{probe_path}", process, log_file)
                 if status == 200 and expected in body:
                     print(f"PASS {name}: local workerd HTTP {status}; marker={expected}", flush=True)
                     ok = True
@@ -160,7 +160,7 @@ def main() -> int:
             results.append((name, run_stage(name, path.name, expected)))
         results.append((
             "full-kaizo-entrypoint",
-            run_stage("full-kaizo-entrypoint", "cloudflare_worker.py", "KAIZO Core Engine API")
+            run_stage("full-kaizo-entrypoint", "cloudflare_worker.py", "KAIZO Core Engine API", "/openapi.json")
         ))
     finally:
         for path in fixture_paths:
