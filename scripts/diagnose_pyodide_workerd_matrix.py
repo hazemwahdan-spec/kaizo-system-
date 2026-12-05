@@ -149,7 +149,7 @@ def main() -> int:
     fixture_paths = []
     try:
         for name, source in FIXTURES.items():
-            path = ROOT / f".kaizo-pyodide-diag-{name}.py"
+            path = ROOT / f"kaizo_pyodide_diag_{name.replace('-', '_')}.py"
             path.write_text(source, encoding="utf-8")
             fixture_paths.append(path)
             expected = {
