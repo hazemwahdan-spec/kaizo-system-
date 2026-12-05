@@ -36,7 +36,7 @@ class Default(WorkerEntrypoint):
     async def fetch(self, request):
         return await asgi.fetch(app, request, self.env)
 ''',
-    "pyjwt-hs256": ```import jwt
+    "pyjwt-hs256": '''import jwt
 from workers import WorkerEntrypoint, Response
 SECRET = "local-staging-diagnostic-only"
 class Default(WorkerEntrypoint):
@@ -44,14 +44,14 @@ class Default(WorkerEntrypoint):
         token = jwt.encode({"sub": "staging-smoke"}, SECRET, algorithm="HS256")
         claims = jwt.decode(token, SECRET, algorithms=["HS256"])
         return Response("jwt-ok" if claims.get("sub") == "staging-smoke" else "jwt-invalid")
-```,
-    "cryptography-rsa": ```from cryptography.hazmat.primitives.asymmetric import rsa
+''',
+    "cryptography-rsa": '''from cryptography.hazmat.primitives.asymmetric import rsa
 from workers import WorkerEntrypoint, Response
 class Default(WorkerEntrypoint):
     async def fetch(self, request):
         key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         return Response("crypto-ok" if key.key_size == 2048 else "crypto-invalid")
-```,
+''',
 }
 
 
