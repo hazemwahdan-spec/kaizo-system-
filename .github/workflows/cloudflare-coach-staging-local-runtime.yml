@@ -11,6 +11,7 @@ on:
       - "app.py"
       - "backend/**"
       - "productization/**"
+      - "scripts/diagnose_pyodide_workerd_matrix.py"
       - "scripts/verify_cloudflare_staging_local_runtime.py"
       - ".github/workflows/cloudflare-coach-staging-local-runtime.yml"
   pull_request:
@@ -25,6 +26,7 @@ on:
       - "app.py"
       - "backend/**"
       - "productization/**"
+      - "scripts/diagnose_pyodide_workerd_matrix.py"
       - "scripts/verify_cloudflare_staging_local_runtime.py"
       - ".github/workflows/cloudflare-coach-staging-local-runtime.yml"
   workflow_dispatch:
