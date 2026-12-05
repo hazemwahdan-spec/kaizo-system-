@@ -24,7 +24,7 @@ FIXTURES = {
     "minimal-workerd": '''from workers import WorkerEntrypoint, Response
 class Default(WorkerEntrypoint):
     async def fetch(self, request):
-        return Response.new("minimal-ok")
+        return Response("minimal-ok")
 ''',
     "fastapi-asgi": '''from fastapi import FastAPI
 from workers import WorkerEntrypoint, asgi
@@ -36,15 +36,22 @@ class Default(WorkerEntrypoint):
     async def fetch(self, request):
         return await asgi.fetch(app, request, self.env)
 ''',
-    "pyjwt-cryptography": '''from cryptography.hazmat.primitives.asymmetric import rsa
-from jwt.algorithms import has_crypto
+    "pyjwt-hs256": ```import jwt
 from workers import WorkerEntrypoint, Response
-if not has_crypto:
-    raise RuntimeError("PyJWT reports cryptography backend unavailable")
+SECRET = "local-staging-diagnostic-only"
 class Default(WorkerEntrypoint):
     async def fetch(self, request):
-        return Response.new("crypto-ok")
-''',
+        token = jwt.encode({"sub": "staging-smoke"}, SECRET, algorithm="HS256")
+        claims = jwt.decode(token, SECRET, algorithms=["HS256"])
+        return Response("jwt-ok" if claims.get("sub") == "staging-smoke" else "jwt-invalid")
+```,
+    "cryptography-rsa": ```from cryptography.hazmat.primitives.asymmetric import rsa
+from workers import WorkerEntrypoint, Response
+class Default(WorkerEntrypoint):
+    async def fetch(self, request):
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        return Response("crypto-ok" if key.key_size == 2048 else "crypto-invalid")
+```,
 }
 
 
@@ -155,7 +162,8 @@ def main() -> int:
             expected = {
                 "minimal-workerd": "minimal-ok",
                 "fastapi-asgi": "fastapi-ok",
-                "pyjwt-cryptography": "crypto-ok",
+                "pyjwt-hs256": "jwt-ok",
+                "cryptography-rsa": "crypto-ok",
             }[name]
             results.append((name, run_stage(name, path.name, expected)))
         results.append((
