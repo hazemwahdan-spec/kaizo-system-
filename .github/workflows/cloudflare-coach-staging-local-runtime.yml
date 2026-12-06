@@ -13,6 +13,7 @@ on:
       - "productization/**"
       - "scripts/diagnose_pyodide_workerd_matrix.py"
       - "scripts/verify_cloudflare_staging_local_runtime.py"
+      - "scripts/verify_coach_memory_ownership.py"
       - ".github/workflows/cloudflare-coach-staging-local-runtime.yml"
   pull_request:
     # This is a stacked PR targeting the existing Auth0/Staging isolation PR.
@@ -28,6 +29,7 @@ on:
       - "productization/**"
       - "scripts/diagnose_pyodide_workerd_matrix.py"
       - "scripts/verify_cloudflare_staging_local_runtime.py"
+      - "scripts/verify_coach_memory_ownership.py"
       - ".github/workflows/cloudflare-coach-staging-local-runtime.yml"
   workflow_dispatch:
 
@@ -64,3 +66,4 @@ jobs:
           # deploy command, or access to Production resources.
           unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DATABASE_URL
           uv run --no-sync --python 3.13 python scripts/verify_cloudflare_staging_local_runtime.py
+          uv run --no-sync --python 3.13 python scripts/verify_coach_memory_ownership.py
