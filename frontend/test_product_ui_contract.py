@@ -418,7 +418,7 @@ def test_coach_product_action_traceability_ui_uses_verified_history_and_protecte
 
 def test_coach_product_action_trace_success_clears_the_actual_source_input():
     start = APP.index("async function createCoachProductActionTrace(event)")
-    end = APP.index("\\nasync function loadCoachAthleteDecisionCycles", start)
+    end = APP.index("\nasync function loadCoachAthleteDecisionCycles", start)
     trace_flow = APP[start:end]
     assert 'getElementById("coachProductActionSourceIds").value=""' in trace_flow
     assert 'getElementById("coachProductActionTraceSourceIds")' not in trace_flow
