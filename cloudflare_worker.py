@@ -18,8 +18,8 @@ os.environ.pop("DATABASE_URL", None)
 # PyJWT is unavailable in the Pyodide/PyEmscripten runtime. A successful
 # dependency resolution or dry-run bundle alone is not sufficient evidence.
 try:
-    from cryptography.hazmat.primitives.asymmetric import rsa as _rsa
     from jwt.algorithms import has_crypto as _jwt_has_crypto
+    from cryptography.hazmat.primitives.asymmetric import rsa as _rsa
 except ImportError as exc:
     raise RuntimeError(
         "KAIZO Coach Staging requires PyJWT RS256 cryptography support"
