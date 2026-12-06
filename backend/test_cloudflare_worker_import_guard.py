@@ -21,6 +21,9 @@ class CloudflareWorkerImportGuardTests(unittest.TestCase):
             with self.subTest(guard=guard):
                 self.assertLess(worker_source.index(guard), core_import)
 
+        jwt_crypto_import = worker_source.index("from jwt.algorithms import has_crypto as _jwt_has_crypto")
+        cryptography_import = worker_source.index("from cryptography.hazmat.primitives.asymmetric import rsa as _rsa")
+        self.assertLess(jwt_crypto_import, cryptography_import)
         self.assertIn("if not _jwt_has_crypto:", worker_source)
         self.assertIn("PyJWT RS256 cryptography support", worker_source)
 
