@@ -45,12 +45,28 @@ class Default(WorkerEntrypoint):
         claims = jwt.decode(token, SECRET, algorithms=["HS256"])
         return Response("jwt-ok" if claims.get("sub") == "staging-smoke" else "jwt-invalid")
 ''',
-    "cryptography-rsa": '''from cryptography.hazmat.primitives.asymmetric import rsa
+    "cryptography-import": '''from cryptography.hazmat.primitives.asymmetric import rsa
+from workers import WorkerEntrypoint, Response
+class Default(WorkerEntrypoint):
+    async def fetch(self, request):
+        return Response("crypto-import-ok" if callable(rsa.generate_private_key) else "crypto-import-invalid")
+''',
+    "cryptography-rsa-keygen": '''from cryptography.hazmat.primitives.asymmetric import rsa
 from workers import WorkerEntrypoint, Response
 class Default(WorkerEntrypoint):
     async def fetch(self, request):
         key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-        return Response("crypto-ok" if key.key_size == 2048 else "crypto-invalid")
+        return Response("rsa-keygen-ok" if key.key_size == 2048 else "rsa-keygen-invalid")
+''',
+    "pyjwt-rs256": '''import jwt
+from cryptography.hazmat.primitives.asymmetric import rsa
+from workers import WorkerEntrypoint, Response
+class Default(WorkerEntrypoint):
+    async def fetch(self, request):
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        token = jwt.encode({"sub": "staging-smoke"}, key, algorithm="RS256")
+        claims = jwt.decode(token, key.public_key(), algorithms=["RS256"])
+        return Response("jwt-rs256-ok" if claims.get("sub") == "staging-smoke" else "jwt-rs256-invalid")
 ''',
 }
 
@@ -163,7 +179,9 @@ def main() -> int:
                 "minimal-workerd": "minimal-ok",
                 "fastapi-asgi": "fastapi-ok",
                 "pyjwt-hs256": "jwt-ok",
-                "cryptography-rsa": "crypto-ok",
+                "cryptography-import": "crypto-import-ok",
+                "cryptography-rsa-keygen": "rsa-keygen-ok",
+                "pyjwt-rs256": "jwt-rs256-ok",
             }[name]
             results.append((name, run_stage(name, path.name, expected)))
         results.append((
