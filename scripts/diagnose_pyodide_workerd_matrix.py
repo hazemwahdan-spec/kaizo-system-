@@ -51,6 +51,13 @@ class Default(WorkerEntrypoint):
     async def fetch(self, request):
         return Response("crypto-import-ok" if callable(rsa.generate_private_key) else "crypto-import-invalid")
 ''',
+    "cryptography-import-jwt-first": '''import jwt
+from cryptography.hazmat.primitives.asymmetric import rsa
+from workers import WorkerEntrypoint, Response
+class Default(WorkerEntrypoint):
+    async def fetch(self, request):
+        return Response("crypto-import-after-jwt-ok" if callable(rsa.generate_private_key) else "crypto-import-invalid")
+''',
     "cryptography-rsa-keygen": '''from cryptography.hazmat.primitives.asymmetric import rsa
 from workers import WorkerEntrypoint, Response
 class Default(WorkerEntrypoint):
@@ -180,6 +187,7 @@ def main() -> int:
                 "fastapi-asgi": "fastapi-ok",
                 "pyjwt-hs256": "jwt-ok",
                 "cryptography-import": "crypto-import-ok",
+                "cryptography-import-jwt-first": "crypto-import-after-jwt-ok",
                 "cryptography-rsa-keygen": "rsa-keygen-ok",
                 "pyjwt-rs256": "jwt-rs256-ok",
             }[name]
