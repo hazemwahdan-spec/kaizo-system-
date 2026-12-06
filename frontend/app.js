@@ -622,7 +622,7 @@ async function createCoachProductActionTrace(event){
   });
   if(selectedCoachAthleteId!==String(athleteId))return;
   output.textContent=pretty(result);
-  document.getElementById("coachProductActionTraceSourceIds").value="";
+  document.getElementById("coachProductActionSourceIds").value="";
   document.getElementById("coachProductActionTraceReason").value="";
   await loadCoachProductActionTraces(athleteId);
  }catch(e){
