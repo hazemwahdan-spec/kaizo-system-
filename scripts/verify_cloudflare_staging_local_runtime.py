@@ -36,6 +36,15 @@ def request(path: str, *, method: str = "GET", payload: dict | None = None):
         return response.status, json.loads(raw.decode("utf-8")) if raw else {}
 
 
+def request_status(path: str, *, method: str = "GET") -> int:
+    req = urllib.request.Request(BASE_URL + path, headers={"Accept": "application/json"}, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=8) as response:
+            return response.status
+    except urllib.error.HTTPError as exc:
+        return exc.code
+
+
 def tail_logs(log_file) -> str:
     log_file.flush()
     log_file.seek(0)
@@ -117,22 +126,16 @@ def main() -> int:
 
             print("PASS local workerd startup and FastAPI import: GET /openapi.json -> HTTP 200")
 
-            # This write/read is intentionally ephemeral and memory-only. The
-            # persistence adapter is a no-op for writes when mode != postgres.
-            marker = "KAIZO_STAGING_MEMORY_SMOKE_" + uuid.uuid4().hex
-            status, created = request(
-                "/api/v1/athletes",
-                method="POST",
-                payload={"display_name": marker, "metadata": {"ephemeral_smoke": True}},
-            )
-            if status != 201 or not created.get("athlete_id"):
-                raise RuntimeError(f"Memory-only create failed: HTTP {status}")
-            athlete_id = created["athlete_id"]
-
-            status, loaded = request(f"/api/v1/athletes/{athlete_id}")
-            if status != 200 or loaded.get("display_name") != marker:
-                raise RuntimeError("Memory-only read-after-write did not return the same ephemeral record")
-            print("PASS memory-only request cycle: POST athlete -> GET same athlete, same local isolate")
+            # The Worker must fail closed for protected Coach routes without a
+            # real Staging OIDC token. Legacy unscoped routes remain retired.
+            protected_status = request_status("/api/v1/product/coach/athletes")
+            if protected_status != 401:
+                raise RuntimeError(f"Unauthenticated Coach API must return HTTP 401, got {protected_status}")
+            legacy_status = request_status("/api/v1/athletes")
+            if legacy_status != 410:
+                raise RuntimeError(f"Retired unscoped athlete route must return HTTP 410, got {legacy_status}")
+            print("PASS Coach OIDC boundary: unauthenticated protected request -> HTTP 401")
+            print("PASS legacy isolation: unscoped athlete route -> HTTP 410")
             print("PASS no Cloudflare credentials, DATABASE_URL, Hyperdrive, or remote binding used")
             print("LIMITATION: this proves local workerd behavior only, not a hosted Cloudflare deployment.")
             return 0
