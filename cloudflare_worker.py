@@ -14,6 +14,22 @@ os.environ["KAIZO_ENVIRONMENT"] = "staging"
 os.environ["KAIZO_PERSISTENCE_MODE"] = "memory"
 os.environ.pop("DATABASE_URL", None)
 
+# Fail during Worker startup if the RS256 cryptographic backend required by
+# PyJWT is unavailable in the Pyodide/PyEmscripten runtime. A successful
+# dependency resolution or dry-run bundle alone is not sufficient evidence.
+try:
+    from jwt.algorithms import has_crypto as _jwt_has_crypto
+    from cryptography.hazmat.primitives.asymmetric import rsa as _rsa
+except ImportError as exc:
+    raise RuntimeError(
+        "KAIZO Coach Staging requires PyJWT RS256 cryptography support"
+    ) from exc
+
+if not _jwt_has_crypto:
+    raise RuntimeError(
+        "KAIZO Coach Staging requires the PyJWT cryptography backend for RS256"
+    )
+
 from workers import WorkerEntrypoint, asgi
 
 # Import during startup so Cloudflare can snapshot the FastAPI application.
