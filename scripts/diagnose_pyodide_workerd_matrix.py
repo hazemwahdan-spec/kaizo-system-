@@ -18,7 +18,8 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-COMPATIBILITY_DATE = "2026-09-07"
+WRANGLER_CONFIG = json.loads((ROOT / "wrangler.jsonc").read_text(encoding="utf-8"))
+COMPATIBILITY_DATE = WRANGLER_CONFIG["compatibility_date"]
 
 FIXTURES = {
     "minimal-workerd": '''from workers import WorkerEntrypoint, Response
