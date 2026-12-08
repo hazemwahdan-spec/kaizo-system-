@@ -41,6 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
+      PYTHONPATH: backend:.
       KAIZO_ENVIRONMENT: staging
       KAIZO_PERSISTENCE_MODE: memory
       KAIZO_IDENTITY_MODE: oidc
